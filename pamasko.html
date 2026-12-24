@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎄 Pamasko Spin &amp; Win</title>
+  <style>
+    :root {
+      --card-bg: rgba(20, 44, 32, 0.92);
+      --gold: #f6c453;
+      --gold-dark: #c9921c;
+      --red: #d62828;
+      --cream: #fff8e7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #173d2a 0%, #0b1d14 65%, #06110b 100%);
+      color: var(--cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px 40px;
+      overflow-x: hidden;
+    }
+
+    #snow-canvas, #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #snow-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 50; }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+      background: var(--card-bg);
+      border: 2px solid rgba(246, 196, 83, 0.35);
+      border-radius: 24px;
+      padding: 24px 18px 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: linear-gradient(90deg, var(--red), #b51f1f);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 { font-size: 1.55rem; color: var(--gold); margin-bottom: 6px; }
+    .subtitle { font-size: 0.9rem; color: #d8e5dc; margin-bottom: 18px; line-height: 1.4; }
+
+    .wheel-wrapper {
+      position: relative;
+      width: 310px;
+      height: 310px;
+      margin: 0 auto 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 32px solid var(--gold);
+      z-index: 10;
+    }
+
+    #wheel-canvas {
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      border: 6px solid var(--gold);
+      box-shadow: 0 0 0 4px rgba(214, 40, 40, 0.7), 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .center-cap {
+      position: absolute;
+      width: 52px;
+      height: 52px;
+      background: radial-gradient(circle, var(--gold) 0%, var(--gold-dark) 100%);
+      border-radius: 50%;
+      border: 4px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px 20px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #1f1400;
+      background: linear-gradient(180deg, #ffd970 0%, var(--gold) 55%, #e3a72b 100%);
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 var(--gold-dark);
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--cream);
+      background: linear-gradient(180deg, #2b7a4b 0%, #1b5c36 100%);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    .result-box {
+      margin-top: 18px;
+      padding: 18px 16px;
+      border-radius: 16px;
+      background: rgba(10, 28, 19, 0.85);
+      border: 1.5px solid var(--gold);
+      text-align: left;
+    }
+
+    .result-box h2 { text-align: center; color: var(--gold); font-size: 1.3rem; margin-bottom: 4px; }
+    .result-amount { text-align: center; font-size: 2rem; font-weight: 900; color: #fff; margin: 6px 0; }
+    .history-pill { text-align: center; font-size: 0.78rem; color: #ffd970; margin-bottom: 10px; }
+    .note { font-size: 0.84rem; color: #d8e5dc; text-align: center; margin-bottom: 12px; line-height: 1.45; }
+
+    .locked-box {
+      padding: 22px 16px;
+      border-radius: 16px;
+      background: rgba(120, 20, 20, 0.35);
+      border: 1.5px solid #ff7b7b;
+      text-align: center;
+    }
+    .locked-box h2 { color: #ffd0d0; font-size: 1.2rem; margin-bottom: 8px; }
+    .locked-box p { color: #fff8e7; font-size: 0.92rem; line-height: 1.5; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: #d8e5dc; margin-bottom: 5px; }
+    .form-group input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(246, 196, 83, 0.4);
+      background: #0f2419;
+      color: #fff;
+      font-size: 0.98rem;
+    }
+
+    .receipt {
+      background: #fff8e7;
+      color: #1a241e;
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 10px;
+      border: 2px dashed #c9921c;
+    }
+    .receipt-row { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 6px; }
+    .receipt-row span:last-child { font-weight: 700; }
+
+    footer { margin-top: 16px; font-size: 0.72rem; color: rgba(255, 248, 231, 0.5); text-align: center; }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <main class="container">
+    <div class="badge">Pamasko 2026</div>
+    <h1>Pamasko Spin &amp; Win</h1>
+    <p class="subtitle" id="greeting-text">Loading your invite...</p>
+
+    <div id="locked-section" class="locked-box hidden">
+      <h2>🔒 Attempt Already Used</h2>
+      <p>You have already used your attempt, please contact owner.</p>
+    </div>
+
+    <div id="wheel-section" class="hidden">
+      <div class="wheel-wrapper">
+        <div class="pointer"></div>
+        <canvas id="wheel-canvas" width="320" height="320"></canvas>
+        <div class="center-cap">🎄</div>
+      </div>
+      <button id="spin-btn" class="btn-primary">SPIN FOR PAMASKO!</button>
+    </div>
+
+    <div id="claim-section" class="result-box hidden">
+      <h2>🎉 Congratulations!</h2>
+      <div class="result-amount" id="prize-display">₱0</div>
+      <div class="history-pill" id="history-display"></div>
+      <p class="note">Enter your <strong>name</strong> and <strong>GCash number</strong> below. Sent within <strong>5–10 minutes</strong>.</p>
+
+      <form id="claim-form" novalidate>
+        <div class="form-group">
+          <label for="recipient-name">Enter your name</label>
+          <input type="text" id="recipient-name" placeholder="e.g. Carlo / Ate Mia" required />
+        </div>
+        <div class="form-group">
+          <label for="gcash-number">GCash Mobile Number</label>
+          <input type="tel" id="gcash-number" placeholder="09XXXXXXXXX" maxlength="11" inputmode="numeric" required />
+        </div>
+        <button type="submit" id="submit-btn" class="btn-primary">CLAIM MY PAMASKO</button>
+      </form>
+
+      <button type="button" id="spin-again-btn" class="btn-secondary hidden">Spin Again</button>
+    </div>
+
+    <div id="receipt-section" class="result-box hidden">
+      <h2>🎁 Pamasko Claimed!</h2>
+      <p class="note">Screenshot this ticket. Your GCash will arrive in <strong>5–10 minutes</strong>.</p>
+      <div class="receipt">
+        <div class="receipt-row"><span>Ref ID:</span><span id="rec-id">-</span></div>
+        <div class="receipt-row"><span>Name:</span><span id="rec-name">-</span></div>
+        <div class="receipt-row"><span>GCash No.:</span><span id="rec-gcash">-</span></div>
+        <div class="receipt-row"><span>Spins:</span><span id="rec-history">-</span></div>
+        <div class="receipt-row"><span>Claimed:</span><span id="rec-prize">-</span></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>Locked per invite link • Maligayang Pasko!</footer>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycby028e1mfwZJhAYJtEHZFL2f0YtzwTiiARw2H6tVA5iBRCco8RfgtVGap6_WrQG3zjEGg/exec';
+
+    const PRIZES = [
+      { label: '₱1,000 MAX', color: '#d62828', textColor: '#ffd970' },
+      { label: '₱100',       color: '#1b6b3a', textColor: '#fff8e7' },
+      { label: '₱500',       color: '#c9921c', textColor: '#1f1400' },
+      { label: '₱150',       color: '#9e1b1b', textColor: '#fff8e7' },
+      { label: '₱200',       color: '#144d2b', textColor: '#ffd970' },
+      { label: '₱300',       color: '#d62828', textColor: '#fff8e7' },
+      { label: '₱250',       color: '#1b6b3a', textColor: '#fff8e7' },
+      { label: '₱50',        color: '#9e1b1b', textColor: '#ffd970' }
+    ];
+
+    const params = new URLSearchParams(window.location.search);
+    const TOKEN = (params.get('token') || '').trim();
+
+    const greetingText = document.getElementById('greeting-text');
+    const lockedSection = document.getElementById('locked-section');
+    const wheelSection = document.getElementById('wheel-section');
+    const claimSection = document.getElementById('claim-section');
+    const receiptSection = document.getElementById('receipt-section');
+    const spinBtn = document.getElementById('spin-btn');
+    const spinAgainBtn = document.getElementById('spin-again-btn');
+    const prizeDisplay = document.getElementById('prize-display');
+    const historyDisplay = document.getElementById('history-display');
+    const claimForm = document.getElementById('claim-form');
+    const nameInput = document.getElementById('recipient-name');
+    const gcashInput = document.getElementById('gcash-number');
+    const submitBtn = document.getElementById('submit-btn');
+
+    const wheelCanvas = document.getElementById('wheel-canvas');
+    const ctx = wheelCanvas.getContext('2d');
+
+    let currentRotation = 0;
+    let isSpinning = false;
+
+    function drawWheel() {
+      const cx = wheelCanvas.width / 2;
+      const cy = wheelCanvas.height / 2;
+      const radius = wheelCanvas.width / 2 - 4;
+      const slice = (2 * Math.PI) / PRIZES.length;
+      ctx.clearRect(0, 0, wheelCanvas.width, wheelCanvas.height);
+
+      PRIZES.forEach((p, i) => {
+        const start = currentRotation + i * slice;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, start + slice);
+        ctx.closePath();
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(246, 196, 83, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = p.textColor;
+        ctx.font = 'bold 16px Segoe UI, sans-serif';
+        ctx.fillText(p.label, radius - 18, 6);
+        ctx.restore();
+      });
+    }
+
+    function showLocked(msg) {
+      wheelSection.classList.add('hidden');
+      claimSection.classList.add('hidden');
+      receiptSection.classList.add('hidden');
+      lockedSection.classList.remove('hidden');
+      greetingText.textContent = msg || 'Invite locked.';
+    }
+
+    function showReceipt(r) {
+      wheelSection.classList.add('hidden');
+      claimSection.classList.add('hidden');
+      lockedSection.classList.add('hidden');
+      receiptSection.classList.remove('hidden');
+      greetingText.textContent = 'Thank you for spinning!';
+      document.getElementById('rec-id').textContent = r.refId;
+      document.getElementById('rec-name').textContent = r.name;
+      document.getElementById('rec-gcash').textContent = r.gcash;
+      document.getElementById('rec-history').textContent = r.spinsSummary;
+      document.getElementById('rec-prize').textContent = r.prizeLabel;
+    }
+
+    function animateToIndex(prizeIndex, onDone) {
+      const slice = (2 * Math.PI) / PRIZES.length;
+      const targetAngle = prizeIndex * slice + slice / 2;
+      const pointerAngle = -Math.PI / 2;
+      const finalRot = 6 * 2 * Math.PI + (pointerAngle - targetAngle);
+      const startRot = currentRotation % (2 * Math.PI);
+      const delta = finalRot - startRot;
+      const duration = 4800;
+      const t0 = performance.now();
+
+      function step(now) {
+        const t = Math.min((now - t0) / duration, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        currentRotation = startRot + delta * ease;
+        drawWheel();
+        if (t < 1) requestAnimationFrame(step);
+        else onDone();
+      }
+      requestAnimationFrame(step);
+    }
+
+    function updateClaimUI(data) {
+      const hist = data.spinHistory || [];
+      const best = hist.reduce((a, b) => (b.value > a.value ? b : a), hist[0] || { label: '₱0' });
+      prizeDisplay.textContent = best.label;
+      historyDisplay.textContent = `Spins: ${hist.map((x) => x.label).join(' → ')}`;
+      claimSection.classList.remove('hidden');
+
+      if (data.spinsLeft > 0) {
+        spinAgainBtn.textContent = `Spin Again (${data.spinsLeft} left)`;
+        spinAgainBtn.classList.remove('hidden');
+      } else {
+        spinAgainBtn.classList.add('hidden');
+      }
+    }
+
+    async function handleSpin() {
+      if (isSpinning) return;
+      isSpinning = true;
+      spinBtn.disabled = true;
+      spinAgainBtn.disabled = true;
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'spin', token: TOKEN })
+        });
+        const data = await res.json();
+
+        if (!data.ok) {
+          isSpinning = false;
+          showLocked(data.message);
+          return;
+        }
+
+        animateToIndex(data.prizeIndex, () => {
+          isSpinning = false;
+          spinBtn.textContent = data.spinsLeft > 0 ? `SPIN AGAIN (${data.spinsLeft} LEFT)` : 'NO SPINS LEFT';
+          spinBtn.disabled = data.spinsLeft <= 0;
+          spinAgainBtn.disabled = false;
+          updateClaimUI(data);
+          launchConfetti();
+        });
+      } catch (err) {
+        isSpinning = false;
+        spinBtn.disabled = false;
+        alert('Connection error. Please try again.');
+      }
+    }
+
+    claimForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      const gcash = gcashInput.value.replace(/\D/g, '');
+      if (!name) {
+        alert('Please enter your name.');
+        nameInput.focus();
+        return;
+      }
+      if (!/^09\d{9}$/.test(gcash)) {
+        alert('Please enter a valid 11-digit GCash number (09XXXXXXXXX).');
+        gcashInput.focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'CLAIMING...';
+
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'claim', token: TOKEN, name, gcash })
+      });
+      const data = await res.json();
+
+      if (!data.ok) {
+        showLocked(data.message);
+        return;
+      }
+      showReceipt(data.receipt);
+    });
+
+    spinAgainBtn.addEventListener('click', () => {
+      claimSection.classList.add('hidden');
+      handleSpin();
+    });
+    spinBtn.addEventListener('click', handleSpin);
+
+    const snow = document.getElementById('snow-canvas');
+    const sCtx = snow.getContext('2d');
+    let flakes = [];
+    function initSnow() {
+      snow.width = innerWidth; snow.height = innerHeight;
+      flakes = Array.from({ length: 45 }, () => ({
+        x: Math.random() * snow.width, y: Math.random() * snow.height,
+        r: Math.random() * 2.5 + 1, s: Math.random() * 0.8 + 0.3
+      }));
+    }
+    function loopSnow() {
+      sCtx.clearRect(0, 0, snow.width, snow.height);
+      sCtx.fillStyle = 'rgba(255,255,255,0.7)';
+      flakes.forEach((f) => {
+        sCtx.beginPath(); sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2); sCtx.fill();
+        f.y += f.s;
+        if (f.y > snow.height) { f.y = -5; f.x = Math.random() * snow.width; }
+      });
+      requestAnimationFrame(loopSnow);
+    }
+
+    const confetti = document.getElementById('confetti-canvas');
+    const cCtx = confetti.getContext('2d');
+    let particles = [];
+    function launchConfetti() {
+      confetti.width = innerWidth; confetti.height = innerHeight;
+      const colors = ['#f6c453', '#d62828', '#2b9348', '#ffffff'];
+      particles = Array.from({ length: 100 }, () => ({
+        x: confetti.width / 2, y: confetti.height * 0.35,
+        vx: (Math.random() - 0.5) * 14, vy: Math.random() * -12 - 4,
+        size: Math.random() * 7 + 4, color: colors[Math.floor(Math.random() * colors.length)], life: 120
+      }));
+      loopConfetti();
+    }
+    function loopConfetti() {
+      cCtx.clearRect(0, 0, confetti.width, confetti.height);
+      let alive = false;
+      particles.forEach((p) => {
+        if (p.life <= 0) return;
+        alive = true;
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(p.x, p.y, p.size, p.size * 0.6);
+        p.x += p.vx; p.y += p.vy; p.vy += 0.32; p.life--;
+      });
+      if (alive) requestAnimationFrame(loopConfetti);
+    }
+
+    window.addEventListener('resize', initSnow);
+    initSnow();
+    loopSnow();
+    drawWheel();
+
+    async function init() {
+      if (!TOKEN) {
+        showLocked('Missing invite token in URL.');
+        return;
+      }
+      try {
+        const res = await fetch(`${API_URL}?token=${encodeURIComponent(TOKEN)}`);
+        const data = await res.json();
+        if (!data.ok) {
+          showLocked('Invalid invite link.');
+          return;
+        }
+        if (data.locked && data.status === 'claimed') {
+          showReceipt({
+            refId: data.refId,
+            name: data.recipientName,
+            gcash: data.gcash,
+            spinsSummary: (data.spinHistory || []).map((p) => p.label).join(' → '),
+            prizeLabel: data.claimedPrize
+          });
+          return;
+        }
+        if (data.locked) {
+          showLocked();
+          return;
+        }
+        greetingText.textContent = `You have ${data.spinsLeft} spin(s) left. Enter your name & GCash when claiming!`;
+        wheelSection.classList.remove('hidden');
+        spinBtn.textContent = `SPIN FOR PAMASKO! (${data.spinsLeft} LEFT)`;
+        if (data.spinHistory && data.spinHistory.length) {
+          updateClaimUI(data);
+        }
+      } catch (err) {
+        showLocked('Unable to verify invite link.');
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
