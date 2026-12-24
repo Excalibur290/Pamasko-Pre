@@ -12,529 +12,364 @@
       --red: #d62828;
       --cream: #fff8e7;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-
     body {
       min-height: 100vh;
       background: radial-gradient(circle at top, #173d2a 0%, #0b1d14 65%, #06110b 100%);
       color: var(--cream);
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px 14px 40px;
+      padding: 20px;
       overflow-x: hidden;
     }
-
-    #snow-canvas, #confetti-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
+    .snow {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+        radial-gradient(2px 2px at 140px 90px, rgba(255,255,255,0.7), transparent),
+        radial-gradient(3px 3px at 260px 50px, rgba(255,255,255,0.8), transparent);
+      background-size: 320px 260px;
+      animation: snowFall 12s linear infinite;
     }
-    #snow-canvas { z-index: 0; }
-    #confetti-canvas { z-index: 50; }
-
-    .container {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      max-width: 440px;
+    @keyframes snowFall {
+      from { background-position: 0 0, 0 0, 0 0; }
+      to   { background-position: 0 260px, 40px 520px, -30px 260px; }
+    }
+    .card {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 500px;
       background: var(--card-bg);
-      border: 2px solid rgba(246, 196, 83, 0.35);
-      border-radius: 24px;
-      padding: 24px 18px 20px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
-      text-align: center;
+      border: 2px solid rgba(246, 196, 83, 0.45);
+      border-radius: 22px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
-
-    .badge {
-      display: inline-block;
-      background: linear-gradient(90deg, var(--red), #b51f1f);
-      color: #fff;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      padding: 5px 14px;
-      border-radius: 999px;
-      margin-bottom: 10px;
+    h1 { text-align: center; font-size: 1.65rem; color: var(--gold); margin-bottom: 4px; }
+    .subtitle { text-align: center; font-size: 0.9rem; opacity: 0.85; margin-bottom: 16px; }
+    .meta {
+      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: rgba(0,0,0,0.28); padding: 10px 14px; border-radius: 12px;
+      font-size: 0.85rem; margin-bottom: 18px;
     }
-
-    h1 { font-size: 1.55rem; color: var(--gold); margin-bottom: 6px; }
-    .subtitle { font-size: 0.9rem; color: #d8e5dc; margin-bottom: 18px; line-height: 1.4; }
-
-    .wheel-wrapper {
-      position: relative;
-      width: 310px;
-      height: 310px;
-      margin: 0 auto 22px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
+    .wheel-wrap { position: relative; width: 320px; max-width: 100%; aspect-ratio: 1; margin: 0 auto 18px; }
     .pointer {
-      position: absolute;
-      top: -12px;
-      left: 50%;
-      transform: translateX(-50%);
-      border-left: 16px solid transparent;
-      border-right: 16px solid transparent;
-      border-top: 32px solid var(--gold);
-      z-index: 10;
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; z-index: 5;
+      border-left: 16px solid transparent; border-right: 16px solid transparent;
+      border-top: 34px solid var(--gold);
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
     }
-
-    #wheel-canvas {
-      width: 300px;
-      height: 300px;
-      border-radius: 50%;
-      border: 6px solid var(--gold);
-      box-shadow: 0 0 0 4px rgba(214, 40, 40, 0.7), 0 10px 30px rgba(0, 0, 0, 0.6);
+    canvas#wheel { width: 100%; height: 100%; border-radius: 50%; border: 6px solid var(--gold); }
+    .btn {
+      width: 100%; padding: 13px 16px; border: none; border-radius: 12px;
+      font-size: 1rem; font-weight: 700; cursor: pointer; transition: transform 0.12s, opacity 0.2s;
     }
-
-    .center-cap {
-      position: absolute;
-      width: 52px;
-      height: 52px;
-      background: radial-gradient(circle, var(--gold) 0%, var(--gold-dark) 100%);
-      border-radius: 50%;
-      border: 4px solid #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.25rem;
-      z-index: 5;
-      pointer-events: none;
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-spin { background: linear-gradient(180deg, var(--gold), var(--gold-dark)); color: #1b1404; }
+    .btn-claim { background: linear-gradient(180deg, #ff4d4d, var(--red)); color: #fff; margin-top: 10px; }
+    .status-box {
+      margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(255,255,255,0.07); font-size: 0.92rem; line-height: 1.45;
     }
-
-    .btn-primary {
-      width: 100%;
-      padding: 15px 20px;
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: #1f1400;
-      background: linear-gradient(180deg, #ffd970 0%, var(--gold) 55%, #e3a72b 100%);
-      border: none;
-      border-radius: 14px;
-      cursor: pointer;
-      box-shadow: 0 6px 0 var(--gold-dark);
+    .history { margin-top: 10px; font-size: 0.84rem; opacity: 0.88; }
+    .claim-form { display: none; margin-top: 14px; gap: 10px; flex-direction: column; }
+    .claim-form.show { display: flex; }
+    .claim-form input {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.22); background: rgba(0,0,0,0.3); color: #fff;
     }
-    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
-
-    .btn-secondary {
-      width: 100%;
-      padding: 12px 16px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--cream);
-      background: linear-gradient(180deg, #2b7a4b 0%, #1b5c36 100%);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 12px;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-
-    .hidden { display: none !important; }
-
-    .result-box {
-      margin-top: 18px;
-      padding: 18px 16px;
-      border-radius: 16px;
-      background: rgba(10, 28, 19, 0.85);
-      border: 1.5px solid var(--gold);
-      text-align: left;
-    }
-
-    .result-box h2 { text-align: center; color: var(--gold); font-size: 1.3rem; margin-bottom: 4px; }
-    .result-amount { text-align: center; font-size: 2rem; font-weight: 900; color: #fff; margin: 6px 0; }
-    .history-pill { text-align: center; font-size: 0.78rem; color: #ffd970; margin-bottom: 10px; }
-    .note { font-size: 0.84rem; color: #d8e5dc; text-align: center; margin-bottom: 12px; line-height: 1.45; }
-
-    .locked-box {
-      padding: 22px 16px;
-      border-radius: 16px;
-      background: rgba(120, 20, 20, 0.35);
-      border: 1.5px solid #ff7b7b;
-      text-align: center;
-    }
-    .locked-box h2 { color: #ffd0d0; font-size: 1.2rem; margin-bottom: 8px; }
-    .locked-box p { color: #fff8e7; font-size: 0.92rem; line-height: 1.5; }
-
-    .form-group { margin-bottom: 12px; }
-    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: #d8e5dc; margin-bottom: 5px; }
-    .form-group input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1.5px solid rgba(246, 196, 83, 0.4);
-      background: #0f2419;
-      color: #fff;
-      font-size: 0.98rem;
-    }
-
     .receipt {
-      background: #fff8e7;
-      color: #1a241e;
-      border-radius: 14px;
-      padding: 16px;
-      margin-top: 10px;
-      border: 2px dashed #c9921c;
+      display: none; margin-top: 16px; padding: 16px; border-radius: 14px;
+      border: 1px dashed var(--gold); background: rgba(0,0,0,0.35);
+      font-size: 0.9rem; line-height: 1.6;
     }
-    .receipt-row { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 6px; }
-    .receipt-row span:last-child { font-weight: 700; }
-
-    footer { margin-top: 16px; font-size: 0.72rem; color: rgba(255, 248, 231, 0.5); text-align: center; }
+    .receipt.show { display: block; }
   </style>
 </head>
 <body>
-  <canvas id="snow-canvas"></canvas>
-  <canvas id="confetti-canvas"></canvas>
+  <div class="snow"></div>
+  <div class="card">
+    <h1>🎄 Pamasko Spin &amp; Win</h1>
+    <p class="subtitle">1 initial spin — BONUS SPIN wedge grants +1 extra roll</p>
 
-  <main class="container">
-    <div class="badge">Pamasko 2026</div>
-    <h1>Pamasko Spin &amp; Win</h1>
-    <p class="subtitle" id="greeting-text">Loading your invite...</p>
-
-    <div id="locked-section" class="locked-box hidden">
-      <h2>🔒 Attempt Already Used</h2>
-      <p>You have already used your attempt, please contact owner.</p>
+    <div class="meta">
+      <div>Token: <strong id="tokenLabel">...</strong></div>
+      <div>Spins Left: <strong id="spinsLeft">-</strong></div>
+      <div>Best Prize: <strong id="bestPrize">-</strong></div>
     </div>
 
-    <div id="wheel-section" class="hidden">
-      <div class="wheel-wrapper">
-        <div class="pointer"></div>
-        <canvas id="wheel-canvas" width="320" height="320"></canvas>
-        <div class="center-cap">🎄</div>
-      </div>
-      <button id="spin-btn" class="btn-primary">SPIN FOR PAMASKO!</button>
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="600" height="600"></canvas>
     </div>
 
-    <div id="claim-section" class="result-box hidden">
-      <h2>🎉 Congratulations!</h2>
-      <div class="result-amount" id="prize-display">₱0</div>
-      <div class="history-pill" id="history-display"></div>
-      <p class="note">Enter your <strong>name</strong> and <strong>GCash number</strong> below. Sent within <strong>5–10 minutes</strong>.</p>
+    <button id="spinBtn" class="btn btn-spin" disabled>Loading...</button>
 
-      <form id="claim-form" novalidate>
-        <div class="form-group">
-          <label for="recipient-name">Enter your name</label>
-          <input type="text" id="recipient-name" placeholder="e.g. Carlo / Ate Mia" required />
-        </div>
-        <div class="form-group">
-          <label for="gcash-number">GCash Mobile Number</label>
-          <input type="tel" id="gcash-number" placeholder="09XXXXXXXXX" maxlength="11" inputmode="numeric" required />
-        </div>
-        <button type="submit" id="submit-btn" class="btn-primary">CLAIM MY PAMASKO</button>
+    <div id="claimSection" style="display:none;">
+      <button id="openClaimBtn" class="btn btn-claim">Claim Prize via GCash</button>
+      <form id="claimForm" class="claim-form">
+        <input id="nameInput" type="text" placeholder="Full Name" required />
+        <input id="gcashInput" type="tel" placeholder="GCash Number (09XXXXXXXXX)" maxlength="11" required />
+        <button type="submit" class="btn btn-spin">Submit Claim</button>
       </form>
-
-      <button type="button" id="spin-again-btn" class="btn-secondary hidden">Spin Again</button>
     </div>
 
-    <div id="receipt-section" class="result-box hidden">
-      <h2>🎁 Pamasko Claimed!</h2>
-      <p class="note">Screenshot this ticket. Your GCash will arrive in <strong>5–10 minutes</strong>.</p>
-      <div class="receipt">
-        <div class="receipt-row"><span>Ref ID:</span><span id="rec-id">-</span></div>
-        <div class="receipt-row"><span>Name:</span><span id="rec-name">-</span></div>
-        <div class="receipt-row"><span>GCash No.:</span><span id="rec-gcash">-</span></div>
-        <div class="receipt-row"><span>Spins:</span><span id="rec-history">-</span></div>
-        <div class="receipt-row"><span>Claimed:</span><span id="rec-prize">-</span></div>
-      </div>
-    </div>
-  </main>
+    <div id="statusBox" class="status-box">Checking invite token...</div>
+    <div id="historyBox" class="history"></div>
 
-  <footer>Locked per invite link • Maligayang Pasko!</footer>
+    <div id="receiptBox" class="receipt"></div>
+  </div>
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycby028e1mfwZJhAYJtEHZFL2f0YtzwTiiARw2H6tVA5iBRCco8RfgtVGap6_WrQG3zjEGg/exec';
 
-    const PRIZES = [
-      { label: '₱1,000 MAX', color: '#d62828', textColor: '#ffd970' },
-      { label: '₱100',       color: '#1b6b3a', textColor: '#fff8e7' },
-      { label: '₱500',       color: '#c9921c', textColor: '#1f1400' },
-      { label: '₱150',       color: '#9e1b1b', textColor: '#fff8e7' },
-      { label: '₱200',       color: '#144d2b', textColor: '#ffd970' },
-      { label: '₱300',       color: '#d62828', textColor: '#fff8e7' },
-      { label: '₱250',       color: '#1b6b3a', textColor: '#fff8e7' },
-      { label: '₱50',        color: '#9e1b1b', textColor: '#ffd970' }
+    let prizes = [
+      { label: '₱1,000 MAX', value: 1000, isBonus: false },
+      { label: '₱100',       value: 100,  isBonus: false },
+      { label: '₱500',       value: 500,  isBonus: false },
+      { label: 'BONUS SPIN', value: 0,    isBonus: true  },
+      { label: '₱150',       value: 150,  isBonus: false },
+      { label: '₱200',       value: 200,  isBonus: false },
+      { label: '₱300',       value: 300,  isBonus: false },
+      { label: '₱250',       value: 250,  isBonus: false },
+      { label: '₱50',        value: 50,   isBonus: false }
     ];
 
     const params = new URLSearchParams(window.location.search);
-    const TOKEN = (params.get('token') || '').trim();
+    const token = (params.get('token') || '').trim();
 
-    const greetingText = document.getElementById('greeting-text');
-    const lockedSection = document.getElementById('locked-section');
-    const wheelSection = document.getElementById('wheel-section');
-    const claimSection = document.getElementById('claim-section');
-    const receiptSection = document.getElementById('receipt-section');
-    const spinBtn = document.getElementById('spin-btn');
-    const spinAgainBtn = document.getElementById('spin-again-btn');
-    const prizeDisplay = document.getElementById('prize-display');
-    const historyDisplay = document.getElementById('history-display');
-    const claimForm = document.getElementById('claim-form');
-    const nameInput = document.getElementById('recipient-name');
-    const gcashInput = document.getElementById('gcash-number');
-    const submitBtn = document.getElementById('submit-btn');
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const spinBtn = document.getElementById('spinBtn');
+    const claimSection = document.getElementById('claimSection');
+    const openClaimBtn = document.getElementById('openClaimBtn');
+    const claimForm = document.getElementById('claimForm');
+    const statusBox = document.getElementById('statusBox');
+    const historyBox = document.getElementById('historyBox');
+    const receiptBox = document.getElementById('receiptBox');
 
-    const wheelCanvas = document.getElementById('wheel-canvas');
-    const ctx = wheelCanvas.getContext('2d');
-
-    let currentRotation = 0;
+    let currentAngle = 0;
     let isSpinning = false;
+    let state = null;
 
     function drawWheel() {
-      const cx = wheelCanvas.width / 2;
-      const cy = wheelCanvas.height / 2;
-      const radius = wheelCanvas.width / 2 - 4;
-      const slice = (2 * Math.PI) / PRIZES.length;
-      ctx.clearRect(0, 0, wheelCanvas.width, wheelCanvas.height);
+      const n = prizes.length;
+      const arc = (Math.PI * 2) / n;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = cx - 8;
 
-      PRIZES.forEach((p, i) => {
-        const start = currentRotation + i * slice;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < n; i++) {
+        const start = currentAngle + i * arc;
+        const end = start + arc;
+        const item = prizes[i];
+
         ctx.beginPath();
         ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, radius, start, start + slice);
+        ctx.arc(cx, cy, r, start, end);
         ctx.closePath();
-        ctx.fillStyle = p.color;
+        ctx.fillStyle = item.isBonus ? '#f6c453' : (i % 2 === 0 ? '#b51d24' : '#184e35');
         ctx.fill();
-        ctx.strokeStyle = 'rgba(246, 196, 83, 0.65)';
         ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fff8e7';
         ctx.stroke();
 
         ctx.save();
         ctx.translate(cx, cy);
-        ctx.rotate(start + slice / 2);
+        ctx.rotate(start + arc / 2);
         ctx.textAlign = 'right';
-        ctx.fillStyle = p.textColor;
-        ctx.font = 'bold 16px Segoe UI, sans-serif';
-        ctx.fillText(p.label, radius - 18, 6);
+        ctx.fillStyle = item.isBonus ? '#1b1404' : '#fff8e7';
+        ctx.font = 'bold 22px Segoe UI, sans-serif';
+        ctx.fillText(item.label, r - 18, 7);
         ctx.restore();
-      });
+      }
     }
 
-    function showLocked(msg) {
-      wheelSection.classList.add('hidden');
-      claimSection.classList.add('hidden');
-      receiptSection.classList.add('hidden');
-      lockedSection.classList.remove('hidden');
-      greetingText.textContent = msg || 'Invite locked.';
+    function renderHistory(history) {
+      if (!Array.isArray(history) || !history.length) {
+        historyBox.textContent = '';
+        return;
+      }
+      historyBox.textContent = 'Spin History: ' + history.map((h) => h.label).join(' → ');
     }
 
-    function showReceipt(r) {
-      wheelSection.classList.add('hidden');
-      claimSection.classList.add('hidden');
-      lockedSection.classList.add('hidden');
-      receiptSection.classList.remove('hidden');
-      greetingText.textContent = 'Thank you for spinning!';
-      document.getElementById('rec-id').textContent = r.refId;
-      document.getElementById('rec-name').textContent = r.name;
-      document.getElementById('rec-gcash').textContent = r.gcash;
-      document.getElementById('rec-history').textContent = r.spinsSummary;
-      document.getElementById('rec-prize').textContent = r.prizeLabel;
+    function renderReceipt(receipt) {
+      receiptBox.innerHTML = `
+        <strong>Claim Receipt</strong><br/>
+        Ref ID: <code>${receipt.refId}</code><br/>
+        Name: ${receipt.name}<br/>
+        GCash: <code>${receipt.gcash}</code><br/>
+        Spins: ${receipt.spinsSummary}<br/>
+        Prize: <strong>${receipt.prizeLabel}</strong><br/>
+        Time: ${receipt.timestamp}
+      `;
+      receiptBox.classList.add('show');
+    }
+
+    function syncUI(data) {
+      state = data;
+      if (Array.isArray(data.prizes) && data.prizes.length) {
+        prizes = data.prizes;
+        drawWheel();
+      }
+      document.getElementById('spinsLeft').textContent = data.spinsLeft ?? 0;
+      document.getElementById('bestPrize').textContent = data.claimable ? data.claimable.label : '-';
+      renderHistory(data.spinHistory || []);
+
+      if (data.status === 'claimed' && data.refId) {
+        spinBtn.disabled = true;
+        spinBtn.textContent = 'Already Claimed';
+        claimSection.style.display = 'none';
+        statusBox.textContent = `Claimed ${data.claimedPrize} (Ref: ${data.refId}).`;
+        renderReceipt({
+          refId: data.refId,
+          name: data.recipientName || '-',
+          gcash: data.gcash || '-',
+          spinsSummary: (data.spinHistory || []).map((h) => h.label).join(' → '),
+          prizeLabel: data.claimedPrize || '-',
+          timestamp: 'Recorded'
+        });
+        return;
+      }
+
+      if (data.locked) {
+        spinBtn.disabled = true;
+        spinBtn.textContent = 'Token Locked';
+        claimSection.style.display = data.canClaim ? 'block' : 'none';
+        statusBox.textContent = 'You have already used your spins for this token.';
+        return;
+      }
+
+      spinBtn.disabled = false;
+      spinBtn.textContent = data.status === 'bonus_pending' ? 'Spin Bonus Roll!' : 'Spin the Wheel';
+      claimSection.style.display = data.canClaim ? 'block' : 'none';
+    }
+
+    async function loadToken() {
+      document.getElementById('tokenLabel').textContent = token || '(missing)';
+      drawWheel();
+      if (!token) {
+        spinBtn.textContent = 'Missing Token';
+        statusBox.textContent = 'Add ?token=YOUR_TOKEN to the URL.';
+        return;
+      }
+      try {
+        const res = await fetch(`${API_URL}?token=${encodeURIComponent(token)}`);
+        const data = await res.json();
+        if (!data.ok) {
+          spinBtn.textContent = 'Invalid Token';
+          statusBox.textContent = `Token check failed: ${data.error}`;
+          return;
+        }
+        syncUI(data);
+        statusBox.textContent = data.canClaim
+          ? 'You have a cash prize ready to claim, or use your remaining spin.'
+          : 'Ready to spin! Good luck.';
+      } catch (err) {
+        spinBtn.textContent = 'Connection Error';
+        statusBox.textContent = 'Failed to connect to Apps Script backend.';
+      }
     }
 
     function animateToIndex(prizeIndex, onDone) {
-      const slice = (2 * Math.PI) / PRIZES.length;
-      const targetAngle = prizeIndex * slice + slice / 2;
-      const pointerAngle = -Math.PI / 2;
-      const finalRot = 6 * 2 * Math.PI + (pointerAngle - targetAngle);
-      const startRot = currentRotation % (2 * Math.PI);
-      const delta = finalRot - startRot;
-      const duration = 4800;
-      const t0 = performance.now();
+      const n = prizes.length;
+      const arc = (Math.PI * 2) / n;
+      const pointerAngle = (Math.PI * 1.5);
+      const sliceCenter = prizeIndex * arc + arc / 2;
+      const targetMod = (pointerAngle - sliceCenter + Math.PI * 4) % (Math.PI * 2);
+      const currentMod = currentAngle % (Math.PI * 2);
+      let delta = (targetMod - currentMod + Math.PI * 2) % (Math.PI * 2);
+      delta += Math.PI * 2 * 5;
 
-      function step(now) {
-        const t = Math.min((now - t0) / duration, 1);
+      const startAngle = currentAngle;
+      const duration = 3600;
+      const startTime = performance.now();
+
+      function frame(now) {
+        const t = Math.min(1, (now - startTime) / duration);
         const ease = 1 - Math.pow(1 - t, 3);
-        currentRotation = startRot + delta * ease;
+        currentAngle = startAngle + delta * ease;
         drawWheel();
-        if (t < 1) requestAnimationFrame(step);
+        if (t < 1) requestAnimationFrame(frame);
         else onDone();
       }
-      requestAnimationFrame(step);
+      requestAnimationFrame(frame);
     }
 
-    function updateClaimUI(data) {
-      const hist = data.spinHistory || [];
-      const best = hist.reduce((a, b) => (b.value > a.value ? b : a), hist[0] || { label: '₱0' });
-      prizeDisplay.textContent = best.label;
-      historyDisplay.textContent = `Spins: ${hist.map((x) => x.label).join(' → ')}`;
-      claimSection.classList.remove('hidden');
-
-      if (data.spinsLeft > 0) {
-        spinAgainBtn.textContent = `Spin Again (${data.spinsLeft} left)`;
-        spinAgainBtn.classList.remove('hidden');
-      } else {
-        spinAgainBtn.classList.add('hidden');
-      }
-    }
-
-    async function handleSpin() {
-      if (isSpinning) return;
+    spinBtn.addEventListener('click', async () => {
+      if (isSpinning || !token) return;
       isSpinning = true;
       spinBtn.disabled = true;
-      spinAgainBtn.disabled = true;
+      statusBox.textContent = 'Spinning...';
 
       try {
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'spin', token: TOKEN })
+          body: JSON.stringify({ action: 'spin', token })
         });
         const data = await res.json();
-
         if (!data.ok) {
+          statusBox.textContent = data.message || data.error || 'Spin failed.';
           isSpinning = false;
-          showLocked(data.message);
           return;
         }
 
         animateToIndex(data.prizeIndex, () => {
+          syncUI(data);
+          if (data.grantBonusSpin) {
+            statusBox.textContent = '🎉 BONUS SPIN! You unlocked +1 extra spin — claim button stays hidden until you roll a cash prize.';
+          } else if (data.spinsLeft > 0) {
+            statusBox.textContent = `Landed on ${data.prize.label}! You still have ${data.spinsLeft} spin left.`;
+          } else {
+            statusBox.textContent = `Landed on ${data.prize.label}! Ready to claim via GCash.`;
+          }
           isSpinning = false;
-          spinBtn.textContent = data.spinsLeft > 0 ? `SPIN AGAIN (${data.spinsLeft} LEFT)` : 'NO SPINS LEFT';
-          spinBtn.disabled = data.spinsLeft <= 0;
-          spinAgainBtn.disabled = false;
-          updateClaimUI(data);
-          launchConfetti();
         });
       } catch (err) {
+        statusBox.textContent = 'Network error while spinning.';
         isSpinning = false;
-        spinBtn.disabled = false;
-        alert('Connection error. Please try again.');
       }
-    }
+    });
+
+    openClaimBtn.addEventListener('click', () => {
+      claimForm.classList.toggle('show');
+    });
 
     claimForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = nameInput.value.trim();
-      const gcash = gcashInput.value.replace(/\D/g, '');
-      if (!name) {
-        alert('Please enter your name.');
-        nameInput.focus();
-        return;
-      }
-      if (!/^09\d{9}$/.test(gcash)) {
-        alert('Please enter a valid 11-digit GCash number (09XXXXXXXXX).');
-        gcashInput.focus();
+      const name = document.getElementById('nameInput').value.trim();
+      const gcash = document.getElementById('gcashInput').value.trim();
+      if (!name || !/^09\d{9}$/.test(gcash)) {
+        statusBox.textContent = 'Enter a valid full name and 11-digit GCash number (09XXXXXXXXX).';
         return;
       }
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'CLAIMING...';
-
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'claim', token: TOKEN, name, gcash })
-      });
-      const data = await res.json();
-
-      if (!data.ok) {
-        showLocked(data.message);
-        return;
-      }
-      showReceipt(data.receipt);
-    });
-
-    spinAgainBtn.addEventListener('click', () => {
-      claimSection.classList.add('hidden');
-      handleSpin();
-    });
-    spinBtn.addEventListener('click', handleSpin);
-
-    const snow = document.getElementById('snow-canvas');
-    const sCtx = snow.getContext('2d');
-    let flakes = [];
-    function initSnow() {
-      snow.width = innerWidth; snow.height = innerHeight;
-      flakes = Array.from({ length: 45 }, () => ({
-        x: Math.random() * snow.width, y: Math.random() * snow.height,
-        r: Math.random() * 2.5 + 1, s: Math.random() * 0.8 + 0.3
-      }));
-    }
-    function loopSnow() {
-      sCtx.clearRect(0, 0, snow.width, snow.height);
-      sCtx.fillStyle = 'rgba(255,255,255,0.7)';
-      flakes.forEach((f) => {
-        sCtx.beginPath(); sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2); sCtx.fill();
-        f.y += f.s;
-        if (f.y > snow.height) { f.y = -5; f.x = Math.random() * snow.width; }
-      });
-      requestAnimationFrame(loopSnow);
-    }
-
-    const confetti = document.getElementById('confetti-canvas');
-    const cCtx = confetti.getContext('2d');
-    let particles = [];
-    function launchConfetti() {
-      confetti.width = innerWidth; confetti.height = innerHeight;
-      const colors = ['#f6c453', '#d62828', '#2b9348', '#ffffff'];
-      particles = Array.from({ length: 100 }, () => ({
-        x: confetti.width / 2, y: confetti.height * 0.35,
-        vx: (Math.random() - 0.5) * 14, vy: Math.random() * -12 - 4,
-        size: Math.random() * 7 + 4, color: colors[Math.floor(Math.random() * colors.length)], life: 120
-      }));
-      loopConfetti();
-    }
-    function loopConfetti() {
-      cCtx.clearRect(0, 0, confetti.width, confetti.height);
-      let alive = false;
-      particles.forEach((p) => {
-        if (p.life <= 0) return;
-        alive = true;
-        cCtx.fillStyle = p.color;
-        cCtx.fillRect(p.x, p.y, p.size, p.size * 0.6);
-        p.x += p.vx; p.y += p.vy; p.vy += 0.32; p.life--;
-      });
-      if (alive) requestAnimationFrame(loopConfetti);
-    }
-
-    window.addEventListener('resize', initSnow);
-    initSnow();
-    loopSnow();
-    drawWheel();
-
-    async function init() {
-      if (!TOKEN) {
-        showLocked('Missing invite token in URL.');
-        return;
-      }
       try {
-        const res = await fetch(`${API_URL}?token=${encodeURIComponent(TOKEN)}`);
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'claim', token, name, gcash })
+        });
         const data = await res.json();
         if (!data.ok) {
-          showLocked('Invalid invite link.');
+          statusBox.textContent = data.message || data.error || 'Claim failed.';
           return;
         }
-        if (data.locked && data.status === 'claimed') {
-          showReceipt({
-            refId: data.refId,
-            name: data.recipientName,
-            gcash: data.gcash,
-            spinsSummary: (data.spinHistory || []).map((p) => p.label).join(' → '),
-            prizeLabel: data.claimedPrize
-          });
-          return;
-        }
-        if (data.locked) {
-          showLocked();
-          return;
-        }
-        greetingText.textContent = `You have ${data.spinsLeft} spin(s) left. Enter your name & GCash when claiming!`;
-        wheelSection.classList.remove('hidden');
-        spinBtn.textContent = `SPIN FOR PAMASKO! (${data.spinsLeft} LEFT)`;
-        if (data.spinHistory && data.spinHistory.length) {
-          updateClaimUI(data);
-        }
+        claimSection.style.display = 'none';
+        spinBtn.disabled = true;
+        spinBtn.textContent = 'Already Claimed';
+        statusBox.textContent = 'Claim submitted! Receipt generated below.';
+        renderReceipt(data.receipt);
       } catch (err) {
-        showLocked('Unable to verify invite link.');
+        statusBox.textContent = 'Network error while submitting claim.';
       }
-    }
+    });
 
-    init();
+    loadToken();
   </script>
 </body>
 </html>
