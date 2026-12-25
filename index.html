@@ -220,24 +220,64 @@
       }
     }
 
-    function jsonp(params) {
+    // JSONP status requests are retried because mobile Safari can occasionally
+    // fail the first cross-site script load even when Apps Script is available.
+    function jsonp(params, timeoutMs = 20000) {
       return new Promise((resolve, reject) => {
         const cb = 'pamasko_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
-        const qs = new URLSearchParams({ ...params, callback: cb }).toString();
+        const qs = new URLSearchParams({
+          ...params,
+          callback: cb,
+          _ts: Date.now().toString()
+        }).toString();
         const script = document.createElement('script');
-        const timer = setTimeout(() => { cleanup(); reject(new Error('Request timed out')); }, 12000);
+        let settled = false;
 
         function cleanup() {
           clearTimeout(timer);
           delete window[cb];
+          script.onload = null;
+          script.onerror = null;
           script.remove();
         }
 
-        window[cb] = (data) => { cleanup(); resolve(data); };
+        function fail(message) {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error(message));
+        }
+
+        const timer = setTimeout(() => fail('Backend request timed out. Please try again.'), timeoutMs);
+
+        window[cb] = (data) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve(data);
+        };
+
+        script.async = true;
         script.src = `${API_URL}?${qs}`;
-        script.onerror = () => { cleanup(); reject(new Error('Failed to load backend script')); };
-        document.body.appendChild(script);
+        script.onerror = () => fail('Could not load the backend. Retrying may help.');
+        document.head.appendChild(script);
       });
+    }
+
+    async function jsonpWithRetry(params, attempts = 3) {
+      let lastError;
+      for (let attempt = 1; attempt <= attempts; attempt++) {
+        try {
+          return await jsonp(params);
+        } catch (err) {
+          lastError = err;
+          if (attempt < attempts) {
+            // Small increasing pause before retrying the status request.
+            await new Promise(resolve => setTimeout(resolve, 700 * attempt));
+          }
+        }
+      }
+      throw lastError || new Error('Unable to connect to the backend.');
     }
 
     async function postAction(payload) {
@@ -309,7 +349,7 @@
       statusBox.textContent = 'Checking pass...';
 
       try {
-        const data = await jsonp({ token });
+        const data = await jsonpWithRetry({ token }, 3);
         if (!data || !data.ok) {
           if (passStateEl) passStateEl.textContent = 'Invalid';
           spinBtn.textContent = 'Invalid Token';
