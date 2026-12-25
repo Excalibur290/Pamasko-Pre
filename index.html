@@ -220,64 +220,86 @@
       }
     }
 
-    // JSONP status requests are retried because mobile Safari can occasionally
-    // fail the first cross-site script load even when Apps Script is available.
     function jsonp(params, timeoutMs = 20000) {
       return new Promise((resolve, reject) => {
         const cb = 'pamasko_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
-        const qs = new URLSearchParams({
-          ...params,
-          callback: cb,
-          _ts: Date.now().toString()
-        }).toString();
+        // A unique timestamp prevents Safari or an intermediary cache from reusing an old response.
+        const qs = new URLSearchParams({ ...params, _ts: Date.now(), callback: cb }).toString();
         const script = document.createElement('script');
         let settled = false;
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('Backend request timed out.'));
+        }, timeoutMs);
 
         function cleanup() {
+          if (settled) return;
+          settled = true;
           clearTimeout(timer);
-          delete window[cb];
-          script.onload = null;
+          try { delete window[cb]; } catch (_) { window[cb] = undefined; }
           script.onerror = null;
           script.remove();
         }
 
-        function fail(message) {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          reject(new Error(message));
-        }
-
-        const timer = setTimeout(() => fail('Backend request timed out. Please try again.'), timeoutMs);
-
         window[cb] = (data) => {
-          if (settled) return;
-          settled = true;
           cleanup();
           resolve(data);
         };
-
         script.async = true;
         script.src = `${API_URL}?${qs}`;
-        script.onerror = () => fail('Could not load the backend. Retrying may help.');
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('Could not load the backend script.'));
+        };
         document.head.appendChild(script);
       });
     }
 
-    async function jsonpWithRetry(params, attempts = 3) {
+    const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    async function loadPassWithRetry() {
+      const maxAttempts = 3;
       let lastError;
-      for (let attempt = 1; attempt <= attempts; attempt++) {
+
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
-          return await jsonp(params);
+          if (attempt > 1) {
+            statusBox.textContent = `Connection hiccup. Retrying (${attempt}/${maxAttempts})...`;
+            await wait(900 * (attempt - 1));
+          }
+          const data = await jsonp({ token });
+          if (!data || !data.ok) {
+            // A valid backend response saying the token is invalid should not be retried.
+            return data;
+          }
+          return data;
         } catch (err) {
           lastError = err;
-          if (attempt < attempts) {
-            // Small increasing pause before retrying the status request.
-            await new Promise(resolve => setTimeout(resolve, 700 * attempt));
+          if (attempt < maxAttempts) {
+            statusBox.textContent = `Could not reach the backend. Retrying (${attempt + 1}/${maxAttempts})...`;
           }
         }
       }
-      throw lastError || new Error('Unable to connect to the backend.');
+
+      throw lastError || new Error('Could not connect to the backend.');
+    }
+
+    function showManualRetry() {
+      let retryBtn = document.getElementById('retryConnectionBtn');
+      if (!retryBtn) {
+        retryBtn = document.createElement('button');
+        retryBtn.id = 'retryConnectionBtn';
+        retryBtn.type = 'button';
+        retryBtn.textContent = 'Retry Connection';
+        retryBtn.style.marginTop = '12px';
+        statusBox.insertAdjacentElement('afterend', retryBtn);
+      }
+      retryBtn.disabled = false;
+      retryBtn.onclick = async () => {
+        retryBtn.disabled = true;
+        retryBtn.textContent = 'Retrying...';
+        await init();
+      };
     }
 
     async function postAction(payload) {
@@ -348,8 +370,11 @@
       spinBtn.textContent = 'Loading...';
       statusBox.textContent = 'Checking pass...';
 
+      const retryBtn = document.getElementById('retryConnectionBtn');
+      if (retryBtn) retryBtn.remove();
+
       try {
-        const data = await jsonpWithRetry({ token }, 3);
+        const data = await loadPassWithRetry();
         if (!data || !data.ok) {
           if (passStateEl) passStateEl.textContent = 'Invalid';
           spinBtn.textContent = 'Invalid Token';
@@ -361,7 +386,8 @@
       } catch (err) {
         if (passStateEl) passStateEl.textContent = 'Offline';
         spinBtn.textContent = 'Connection Error';
-        statusBox.textContent = err.message || 'Failed to connect to Apps Script backend.';
+        statusBox.textContent = `${err.message || 'Failed to connect to Apps Script backend.'} Please try again.`;
+        showManualRetry();
       }
     }
 
