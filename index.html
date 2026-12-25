@@ -110,6 +110,15 @@
       font-size: 0.95rem;
     }
     .claim-form button { margin-top: 12px; }
+    .personal-message {
+      margin: 12px 0 16px;
+      border: 1px solid var(--gold);
+      background: rgba(246, 196, 83, 0.12);
+      color: #ffe6a3;
+      font-weight: 600;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
     .receipt {
       display: none;
       margin-top: 12px;
@@ -125,6 +134,8 @@
   <main class="card">
     <h1>Pamasko Spin &amp; Win</h1>
     <p class="sub">BONUS SPIN wedge grants +1 extra roll</p>
+
+    <div id="personalMessageBox" class="box personal-message" style="display:none"></div>
 
     <div class="meta">
       <div>Pass: <strong id="passState">Checking</strong></div>
@@ -181,6 +192,7 @@
     const statusBox = document.getElementById('statusBox');
     const historyBox = document.getElementById('historyBox');
     const receiptBox = document.getElementById('receiptBox');
+    const personalMessageBox = document.getElementById('personalMessageBox');
 
     let currentAngle = 0;
     let isSpinning = false;
@@ -314,6 +326,12 @@
           isBonus: Boolean(p.isBonus)
         }));
         drawWheel();
+      }
+
+      if (personalMessageBox) {
+        const message = String(data.personalMessage || '').trim();
+        personalMessageBox.textContent = message;
+        personalMessageBox.style.display = message ? 'block' : 'none';
       }
 
       if (passStateEl) passStateEl.textContent = data.ok ? 'Verified' : 'Invalid';
