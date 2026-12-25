@@ -149,6 +149,7 @@
     </div>
 
     <button id="spinBtn" type="button" disabled>Loading...</button>
+    <audio id="backgroundMusic" src="./jingle-bell-rock.mp3" preload="auto"></audio>
     <div id="statusBox" class="box">Checking pass...</div>
     <div id="historyBox" class="box">No spins yet</div>
     <div id="receiptBox" class="receipt"></div>
@@ -183,6 +184,8 @@
     const canvas = document.getElementById('wheel');
     const ctx = canvas.getContext('2d');
     const spinBtn = document.getElementById('spinBtn');
+    const backgroundMusic = document.getElementById('backgroundMusic');
+    let musicStarted = false;
     const passStateEl = document.getElementById('passState');
     const spinsLeftEl = document.getElementById('spinsLeft');
     const bestPrizeEl = document.getElementById('bestPrize');
@@ -411,6 +414,16 @@
           'Do you want to spin again?'
         );
         if (!proceed) return;
+      }
+
+      // Start the Christmas song on the first confirmed spin only.
+      // Leave it playing through later spins; never reset it.
+      if (!musicStarted && backgroundMusic) {
+        musicStarted = true;
+        backgroundMusic.play().catch((err) => {
+          musicStarted = false;
+          console.warn('Background music could not start:', err);
+        });
       }
 
       isSpinning = true;
