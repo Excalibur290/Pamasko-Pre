@@ -325,7 +325,8 @@
       }
 
       if (data.refId && receiptBox) {
-        receiptBox.textContent = `Claimed: ${data.claimedPrize} • Ref: ${data.refId}`;
+        receiptBox.textContent = `Claimed: ${data.claimedPrize} • Ref: ${data.refId}\n\nYour prize should reflect in your GCash within 5–10 minutes. Thank you!`;
+        receiptBox.style.whiteSpace = 'pre-line';
         receiptBox.style.display = 'block';
       }
 
@@ -457,7 +458,7 @@
           return;
         }
         claimForm.style.display = 'none';
-        statusBox.textContent = 'Claim submitted.';
+        statusBox.textContent = '🎉 Claim submitted successfully! Your prize should reflect in your GCash within 5–10 minutes.';
         renderState(res.state || res);
       });
     }
